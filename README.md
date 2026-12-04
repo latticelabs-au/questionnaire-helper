@@ -21,3 +21,7 @@ Item numbers 1, 2, 3 and so on in column A, the statements beside them in column
 Save `index.html` and open it in a web browser. It works with no internet connection.
 
 It needs a current browser: Chrome, Edge, Firefox, or Safari 16.4 or later.
+
+## Licence
+
+MIT. Open source by Lattice Labs.
