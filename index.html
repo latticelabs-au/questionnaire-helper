@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>Questionnaire helper</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f4;--card:#fff;--ink:#111;--muted:#5c5b57;--line:#dcdbd5;--accent:#2a78d6;--pick:#e7f0fc;--warn:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0f0f;--card:#1b1b1a;--ink:#f0efec;--muted:#b9b8ae;--line:#33332f;--accent:#3987e5;--pick:#1d2c40;--warn:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:18px 14px 60px}h1{font-size:20px;margin:0 0 6px}h2{font-size:16px;margin:0 0 6px}p{margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px;margin:12px 0}.muted{color:var(--muted);font-size:14px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 2px}.bar>div{height:100%;background:var(--accent);width:0;transition:width .15s}
+.count{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}
+#stmt{font-size:22px;line-height:1.35;margin:14px 0 16px;min-height:92px}.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;font-size:17px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:13px 14px;cursor:pointer}
+.opt b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--bg);border:1px solid var(--line);flex:none}
+.opt:hover,.opt:focus-visible{border-color:var(--accent);outline:none}.opt.sel{border-color:var(--accent);background:var(--pick)}.opt.sel b{background:var(--accent);color:#fff;border-color:var(--accent)}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}.spacer{flex:1}
+button.plain,label.plain{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.go,label.go{display:inline-block;font:inherit;font-size:16px;color:#fff;background:var(--accent);border:0;border-radius:8px;padding:11px 18px;cursor:pointer}button:disabled{opacity:.45;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}td.n{width:42px;color:var(--muted);text-align:right}td.a{white-space:nowrap}td.a label{margin-right:8px}
+tr.blank td{background:var(--pick)}.hide{display:none}.bad{color:var(--warn);font-weight:600}
+kbd{border:1px solid var(--line);border-radius:5px;padding:0 5px;font:13px ui-monospace,Consolas,monospace;background:var(--bg)}
+#instr{white-space:pre-wrap}ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+</style></head><body><main>
+<h1>Questionnaire helper</h1>
+
+<div id="start">
+ <div class="card">
+  <p style="margin-top:0">Fill in a questionnaire spreadsheet one statement at a time, then get the same spreadsheet back with your answers typed into it.</p>
+  <ol><li>Choose the questionnaire spreadsheet you were sent (an Excel <b>.xlsx</b> file).</li><li>Answer each statement. Your place is saved on this device, so you can stop and come back.</li><li>Download the completed spreadsheet and send it back yourself.</li></ol>
+  <div class="nav"><label class="go">Choose the spreadsheet<input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></label></div>
+  <p class="bad hide" id="err"></p>
+ </div>
+ <div class="card"><h2>Privacy</h2>
+  <p class="muted" style="margin:0">Everything happens inside this page on your own device. The spreadsheet and your answers are not uploaded or sent anywhere: this page is blocked by its own security settings from making any network connection. Your progress is kept in this browser's storage on this device until you finish or press "Clear everything from this device". Nothing is scored.</p></div>
+ <div class="card"><h2>What the spreadsheet needs</h2>
+  <p class="muted" style="margin:0">Item numbers 1, 2, 3 and so on in column A, the statements beside them in column B, and the answers go in column C. Instructions written above the first statement are shown at the top.</p></div>
+</div>
+
+<div id="work" class="hide">
+ <p class="muted" id="intro"></p>
+ <div class="card" id="instrcard"><div class="muted" style="margin-bottom:6px">Instructions</div><div id="instr"></div></div>
+ <div class="card" id="quiz">
+  <div class="count"><span id="pos"></span><span><span id="sync"></span> &middot; <span id="ans"></span></span></div>
+  <div class="bar"><div id="prog"></div></div><div id="stmt" aria-live="polite"></div><div class="opts" id="opts"></div>
+  <div class="nav"><button class="plain" id="back">Back</button><button class="plain" id="next">Next</button><button class="plain" id="gap">First unanswered</button><span class="spacer"></span><button class="plain" id="showreview">Review all answers</button></div>
+  <p class="muted" style="margin:12px 0 0" id="keys"></p>
+ </div>
+ <div class="card hide" id="review"><div class="nav" style="margin:0 0 10px"><button class="plain" id="hidereview">Back to the statements</button><span class="spacer"></span><span class="muted" id="revcount"></span></div><table id="revtable"></table></div>
+ <div class="card"><div id="notyet" class="muted"></div>
+  <div id="ready" class="hide"><p style="margin-top:0"><strong>All answered.</strong> Download the spreadsheet with your answers filled into column C, then send it back yourself.</p>
+   <div class="nav" style="margin-top:0"><button class="go" id="dlxlsx">Download completed spreadsheet</button><button class="plain" id="dlcsv">Answers as a list</button></div><p class="bad hide" id="dlerr"></p></div>
+  <div class="nav"><span class="spacer"></span><button class="plain" id="reset">Clear my answers</button><button class="plain" id="wipe">Clear everything from this device</button></div></div>
+</div>
+</main><script>
+(function(){
+'use strict';
+var LS='questionnaire-helper-v1',S=null;
+function $(id){return document.getElementById(id)}
+function show(id,on){$(id).classList[on?'remove':'add']('hide')}
+
+/* ---------- reading and writing the .xlsx (a zip of XML files), entirely in this page ---------- */
+function readZip(buf){
+ var d=new DataView(buf),n=buf.byteLength,eocd=-1,i;
+ for(i=n-22;i>=Math.max(0,n-65557);i--){if(d.getUint32(i,true)===0x06054b50){eocd=i;break}}
+ if(eocd<0)throw new Error('notzip');
+ var count=d.getUint16(eocd+10,true),p=d.getUint32(eocd+16,true),out=[];
+ for(i=0;i<count;i++){
+  if(d.getUint32(p,true)!==0x02014b50)throw new Error('notzip');
+  var method=d.getUint16(p+10,true),time=d.getUint16(p+12,true),date=d.getUint16(p+14,true),crc=d.getUint32(p+16,true),csize=d.getUint32(p+20,true),usize=d.getUint32(p+24,true),nlen=d.getUint16(p+28,true),xlen=d.getUint16(p+30,true),clen=d.getUint16(p+32,true),lho=d.getUint32(p+42,true);
+  var name=new TextDecoder().decode(new Uint8Array(buf,p+46,nlen));
+  var start=lho+30+d.getUint16(lho+26,true)+d.getUint16(lho+28,true);
+  out.push({name:name,method:method,time:time,date:date,crc:crc,csize:csize,usize:usize,data:new Uint8Array(buf,start,csize)});
+  p+=46+nlen+xlen+clen;
+ }
+ return out;
+}
+function pipe(bytes,stream){return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+function entryText(e){if(e.method!==0&&e.method!==8)return Promise.reject(new Error('notzip'));return (e.method===0?Promise.resolve(e.data):pipe(e.data,new DecompressionStream('deflate-raw'))).then(function(raw){return new TextDecoder('utf-8').decode(raw)})}
+var CRCT=(function(){var t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRCT[(c^b[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function writeZip(entries){
+ var enc=new TextEncoder(),parts=[],central=[],offset=0;
+ entries.forEach(function(e){
+  var nm=enc.encode(e.name),lh=new DataView(new ArrayBuffer(30));
+  lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(8,e.method,true);lh.setUint16(10,e.time,true);lh.setUint16(12,e.date,true);lh.setUint32(14,e.crc,true);lh.setUint32(18,e.csize,true);lh.setUint32(22,e.usize,true);lh.setUint16(26,nm.length,true);
+  parts.push(new Uint8Array(lh.buffer),nm,e.data);
+  var ch=new DataView(new ArrayBuffer(46));
+  ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(10,e.method,true);ch.setUint16(12,e.time,true);ch.setUint16(14,e.date,true);ch.setUint32(16,e.crc,true);ch.setUint32(20,e.csize,true);ch.setUint32(24,e.usize,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,offset,true);
+  central.push(new Uint8Array(ch.buffer),nm);offset+=30+nm.length+e.data.length;
+ });
+ var csize=central.reduce(function(s,p){return s+p.length},0),end=new DataView(new ArrayBuffer(22));
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,entries.length,true);end.setUint16(10,entries.length,true);end.setUint32(12,csize,true);end.setUint32(16,offset,true);
+ return new Blob(parts.concat(central,[new Uint8Array(end.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xmlDoc(t){return new DOMParser().parseFromString(t,'application/xml')}
+function els(node,name){return Array.prototype.slice.call(node.getElementsByTagNameNS('*',name))}
+function parseXlsx(buf){
+ var entries=readZip(buf),by={};entries.forEach(function(e){by[e.name]=e});
+ var sheet='xl/worksheets/sheet1.xml',shared=[];
+ var p=Promise.resolve();
+ if(by['xl/workbook.xml']&&by['xl/_rels/workbook.xml.rels'])p=p.then(function(){return Promise.all([entryText(by['xl/workbook.xml']),entryText(by['xl/_rels/workbook.xml.rels'])])}).then(function(t){
+  var s=els(xmlDoc(t[0]),'sheet')[0];if(!s)return;var rid=s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||s.getAttribute('r:id');
+  els(xmlDoc(t[1]),'Relationship').forEach(function(r){if(r.getAttribute('Id')===rid){var tg=r.getAttribute('Target')||'';sheet=tg.charAt(0)==='/'?tg.slice(1):'xl/'+tg}})});
+ if(by['xl/sharedStrings.xml'])p=p.then(function(){return entryText(by['xl/sharedStrings.xml'])}).then(function(t){els(xmlDoc(t),'si').forEach(function(si){shared.push(els(si,'t').map(function(x){return x.textContent}).join(''))})});
+ return p.then(function(){if(!by[sheet])throw new Error('notxlsx');return entryText(by[sheet])}).then(function(t){
+  var rows=[];
+  els(xmlDoc(t),'row').forEach(function(row){var cells={};els(row,'c').forEach(function(c){var m=/^([A-Z]+)(\d+)$/.exec(c.getAttribute('r')||'');if(!m)return;var v=els(c,'v')[0],ty=c.getAttribute('t'),val=null;
+   if(ty==='s'&&v)val=shared[+v.textContent];else if(ty==='inlineStr')val=els(c,'t').map(function(x){return x.textContent}).join('');else if(v)val=v.textContent;
+   if(val!=null&&String(val).trim()!=='')cells[m[1]]=String(val)});rows.push([+row.getAttribute('r')||0,cells])});
+  var items=[],expected=1;
+  rows.forEach(function(r){var a=r[1].A,b=r[1].B;if(a!=null&&a.trim()!==''&&Number(a)===expected&&b&&b.trim()){items.push([expected,b.trim(),r[0]]);expected++}});
+  if(!items.length)throw new Error('noitems');
+  var above=[];rows.forEach(function(r){if(r[0]<items[0][2])Object.keys(r[1]).forEach(function(k){above.push(r[1][k].trim())})});
+  var instr=above.reduce(function(a,b){return b.length>a.length?b:a},'');
+  var found={},re=/[Ii]f the statement is (.+?),\s*type\s*['‘’"]?(\d)/g,m;
+  while((m=re.exec(instr)))found[+m[2]]=m[1].trim();
+  var keys=Object.keys(found).map(Number).sort(function(a,b){return a-b}),values=[0,1,2,3],labels=['','','',''];
+  if(keys.length>=2&&keys[keys.length-1]-keys[0]===keys.length-1){values=keys;labels=keys.map(function(k){return found[k]})}
+  return {items:items,instr:instr,values:values,labels:labels,sheet:sheet};
+ });
+}
+function colIndex(s){var n=0;for(var i=0;i<s.length;i++)n=n*26+s.charCodeAt(i)-64;return n}
+function setCell(xml,row,col,value){
+ var ref=col+row,m=new RegExp('<c\\b([^>]*?\\br="'+ref+'"[^>]*?)(/>|>[\\s\\S]*?</c>)').exec(xml);
+ if(m){var attrs=m[1].replace(/\s+t="[^"]*"/,'');return xml.slice(0,m.index)+'<c'+attrs+'><v>'+value+'</v></c>'+xml.slice(m.index+m[0].length)}
+ var cell='<c r="'+ref+'"><v>'+value+'</v></c>',rm=new RegExp('<row\\b[^>]*?\\br="'+row+'"[^>]*?(/>|>([\\s\\S]*?)</row>)').exec(xml);
+ if(!rm)throw new Error('norow');
+ if(rm[1]==='/>')return xml.slice(0,rm.index)+rm[0].slice(0,-2)+'>'+cell+'</row>'+xml.slice(rm.index+rm[0].length);
+ var body=rm[2],bodyStart=rm.index+rm[0].length-'</row>'.length-body.length,pos=body.length,cr=/<c\b[^>]*?\br="([A-Z]+)\d+"/g,cm;
+ while((cm=cr.exec(body))){if(colIndex(cm[1])>colIndex(col)){pos=cm.index;break}}
+ return xml.slice(0,bodyStart+pos)+cell+xml.slice(bodyStart+pos);
+}
+function b64ToBytes(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function bytesToB64(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function buildXlsx(){
+ var entries=readZip(b64ToBytes(S.b64).buffer),target=null;entries.forEach(function(e){if(e.name===S.sheet)target=e});
+ return entryText(target).then(function(xml){
+  S.items.forEach(function(it){xml=setCell(xml,it[2],'C',S.a[it[0]])});
+  var raw=new TextEncoder().encode(xml);
+  return pipe(raw,new CompressionStream('deflate-raw')).then(function(comp){target.data=comp;target.method=8;target.crc=crc32(raw);target.csize=comp.length;target.usize=raw.length;return writeZip(entries)});
+ });
+}
+function download(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}
+function baseName(){return (S.name||'Questionnaire').replace(/\.xlsx$/i,'').replace(/[\\/:*?"<>|]/g,'_')}
+
+/* ---------- the form ---------- */
+function save(){try{localStorage.setItem(LS,JSON.stringify(S));$('sync').textContent='Saved on this device';$('sync').className=''}catch(e){$('sync').textContent='Could not save on this device. Finish in one sitting.';$('sync').className='bad'}}
+function N(){return S.items.length}
+function answered(){var c=0;for(var k=0;k<N();k++)if(S.a[S.items[k][0]]!=null)c++;return c}
+function firstGap(){for(var k=0;k<N();k++)if(S.a[S.items[k][0]]==null)return k;return -1}
+function render(){
+ var it=S.items[S.i],cur=S.a[it[0]],c=answered(),n=N();
+ $('pos').textContent='Statement '+it[0]+' of '+n;$('ans').textContent=c+' answered';$('prog').style.width=(100*c/n)+'%';$('stmt').textContent=it[1];
+ var box=$('opts');box.textContent='';
+ S.values.forEach(function(v,k){var b=document.createElement('button');b.className='opt'+(cur===v?' sel':'');b.type='button';var num=document.createElement('b');num.textContent=v;b.appendChild(num);b.appendChild(document.createTextNode(S.labels[k]||''));b.addEventListener('click',function(){pick(v)});box.appendChild(b)});
+ $('back').disabled=S.i===0;$('next').disabled=S.i===n-1;var g=firstGap();$('gap').disabled=g<0;$('notyet').textContent=g<0?'':(n-c)+' still to answer. The download appears when every statement is answered.';show('ready',g<0);
+}
+function setAns(item,v){S.a[item]=v;save()}
+var adv=null;function pick(v){var at=S.i;setAns(S.items[at][0],v);render();clearTimeout(adv);adv=setTimeout(function(){if(S&&S.i===at&&at<N()-1)go(at+1)},160)}
+function go(k){S.i=Math.max(0,Math.min(N()-1,k));save();render()}
+function buildReview(){var t=$('revtable');t.textContent='';S.items.forEach(function(it){var tr=t.insertRow();if(S.a[it[0]]==null)tr.className='blank';var n=tr.insertCell();n.className='n';n.textContent=it[0];tr.insertCell().textContent=it[1];var a=tr.insertCell();a.className='a';
+ S.values.forEach(function(v,k){var l=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name='r'+it[0];r.checked=S.a[it[0]]===v;r.title=S.labels[k]||String(v);r.addEventListener('change',function(){setAns(it[0],v);tr.className='';$('revcount').textContent=answered()+' of '+N()+' answered';render()});l.appendChild(r);l.appendChild(document.createTextNode(' '+v));a.appendChild(l)})});$('revcount').textContent=answered()+' of '+N()+' answered'}
+function open(){
+ show('start',false);show('work',true);show('review',false);show('quiz',true);
+ $('intro').textContent='Spreadsheet: '+S.name+'. Your answers are saved in this browser on this device as you go, so you can close this page and come back. Nothing is sent anywhere.';
+ $('instr').textContent=S.instr;show('instrcard',!!S.instr);
+ $('keys').innerHTML='Keys: '+S.values.map(function(v){return '<kbd>'+v+'</kbd>'}).join(' ')+' to answer, <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> to move.';
+ S.i=Math.max(0,Math.min(N()-1,S.i||0));$('sync').textContent='Saved on this device';render();
+}
+function fail(msg){$('err').textContent=msg;show('err',true)}
+$('file').addEventListener('change',function(e){
+ var f=e.target.files[0];e.target.value='';show('err',false);if(!f)return;
+ if(typeof DecompressionStream==='undefined'||typeof CompressionStream==='undefined')return fail('This browser is too old for this page. Please use a current version of Chrome, Edge, Firefox or Safari.');
+ var rd=new FileReader();
+ rd.onload=function(){var buf=rd.result;parseXlsx(buf).then(function(q){S={name:f.name,b64:bytesToB64(new Uint8Array(buf)),items:q.items,instr:q.instr,values:q.values,labels:q.labels,sheet:q.sheet,a:{},i:0};save();open()},
+  function(err){fail(err&&err.message==='noitems'?'No statements were found in that spreadsheet. This page expects item numbers 1, 2, 3 and so on in column A and the statements beside them in column B.':'That file could not be read as an Excel .xlsx spreadsheet.')})};
+ rd.onerror=function(){fail('That file could not be opened.')};rd.readAsArrayBuffer(f);
+});
+$('back').onclick=function(){go(S.i-1)};$('next').onclick=function(){go(S.i+1)};$('gap').onclick=function(){var g=firstGap();if(g>=0)go(g)};
+document.addEventListener('keydown',function(e){if(!S||$('work').classList.contains('hide')||!$('review').classList.contains('hide')||e.ctrlKey||e.metaKey||e.altKey)return;var k=S.values.map(String).indexOf(e.key);if(k>=0){e.preventDefault();pick(S.values[k])}else if(e.key==='ArrowLeft')go(S.i-1);else if(e.key==='ArrowRight')go(S.i+1)});
+$('showreview').onclick=function(){buildReview();show('review',true);show('quiz',false);scrollTo(0,0)};
+$('hidereview').onclick=function(){show('review',false);show('quiz',true);render();scrollTo(0,0)};
+$('reset').onclick=function(){if(confirm('Clear all '+answered()+' answers and start this questionnaire again?')){S.a={};S.i=0;save();show('review',false);show('quiz',true);render()}};
+$('wipe').onclick=function(){if(confirm('Remove the spreadsheet and all answers from this device? Download the completed spreadsheet first if you still need it.')){try{localStorage.removeItem(LS)}catch(e){}S=null;show('work',false);show('start',true);scrollTo(0,0)}};
+$('dlxlsx').onclick=function(){show('dlerr',false);buildXlsx().then(function(blob){download(blob,baseName()+' - completed.xlsx')},function(){$('dlerr').textContent='The spreadsheet could not be created. Use "Answers as a list" instead and send that.';show('dlerr',true)})};
+$('dlcsv').onclick=function(){var rows=['item,response'];S.items.forEach(function(it){rows.push(it[0]+','+(S.a[it[0]]==null?'':S.a[it[0]]))});download(new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv'}),baseName()+' - answers.csv')};
+try{var saved=JSON.parse(localStorage.getItem(LS)||'null');if(saved&&saved.items&&saved.items.length&&saved.b64){S=saved;S.a=S.a||{};open()}}catch(e){}
+window.questionnaireHelper={exportBase64:function(){return buildXlsx().then(function(b){return b.arrayBuffer()}).then(function(ab){return bytesToB64(new Uint8Array(ab))})}};
+})();
+</script></body></html>
