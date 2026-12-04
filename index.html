@@ -79,7 +79,11 @@ function readZip(buf){
  }
  return out;
 }
-function pipe(bytes,stream){return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+function pipe(bytes,stream){
+ // A byte stream also works in WebKit when offline Blob reads are unavailable.
+ const source=new ReadableStream({start(controller){controller.enqueue(bytes);controller.close()}});
+ return new Response(source.pipeThrough(stream)).arrayBuffer().then(function(b){return new Uint8Array(b)});
+}
 function entryText(e){if(e.method!==0&&e.method!==8)return Promise.reject(new Error('notzip'));return (e.method===0?Promise.resolve(e.data):pipe(e.data,new DecompressionStream('deflate-raw'))).then(function(raw){return new TextDecoder('utf-8').decode(raw)})}
 var CRCT=(function(){var t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRCT[(c^b[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
