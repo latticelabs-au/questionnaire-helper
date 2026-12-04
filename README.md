@@ -2,7 +2,7 @@
 
 A single web page for filling in a questionnaire that was sent as an Excel spreadsheet.
 
-Open the page, choose the spreadsheet, answer one statement at a time, and download the same spreadsheet with the answers typed into column C.
+Choose **Start default questionnaire** for the included blank 344-statement workbook, or **Choose a custom spreadsheet** for your own Excel file. Answer one statement at a time, review your answers, and download the workbook with your responses in column C.
 
 ## Privacy
 
@@ -18,10 +18,10 @@ Item numbers 1, 2, 3 and so on in column A, the statements beside them in column
 
 ## Using it offline
 
-Save `index.html` and open it in a web browser. It works with no internet connection.
+Save `index.html` and open it in a web browser. The default workbook is embedded in the page, so both options work offline.
 
 It needs a current browser: Chrome, Edge, Firefox, or Safari 16.4 or later.
 
 ## Licence
 
-MIT. Open source by Lattice Labs.
+The app code is licensed under MIT by Lattice Labs.
