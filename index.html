@@ -30,8 +30,8 @@ dialog::backdrop{background:rgba(0,0,0,.48)}#qrCanvas{display:block;width:min(10
 <div id="start">
  <div class="card">
   <p style="margin-top:0">Fill in a questionnaire spreadsheet one statement at a time, then get the same spreadsheet back with your answers typed into it.</p>
-  <p>Start the included 344-statement questionnaire, or choose your own Excel spreadsheet.</p>
-  <div class="nav"><button class="go" id="useDefault" type="button">Start default questionnaire</button><button class="plain" id="useCustom" type="button">Choose a custom spreadsheet</button><input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><button class="plain" id="startImport">Import QR</button></div>
+  <p>Choose the questionnaire spreadsheet you were sent (an Excel <b>.xlsx</b> file).</p>
+  <div class="nav"><button class="go" id="useCustom" type="button">Choose the spreadsheet</button><input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><button class="plain" id="startImport">Import QR</button></div>
   <p class="bad hide" id="err" role="alert"></p>
  </div>
  <div class="card"><h2>Privacy</h2>
@@ -65,8 +65,6 @@ dialog::backdrop{background:rgba(0,0,0,.48)}#qrCanvas{display:block;width:min(10
   <button id="qrRestore" class="go hide">Restore progress</button><button id="qrClose" class="plain">Close</button></div>
 </dialog>
 </main>
-<script id="defaultWorkbook" type="application/octet-stream">
-</script>
 <script>
 /*! qr 0.7.2 | https://github.com/paulmillr/qr | bundled with esbuild 0.25.12
 The MIT License (MIT)
@@ -225,9 +223,9 @@ function open(){
 }
 function fail(msg){$('err').textContent=msg;show('err',true)}
 async function readWorkbook(file){
- const buf=file ? await file.arrayBuffer() : b64ToBytes($('defaultWorkbook').textContent).buffer;
+ const buf=await file.arrayBuffer();
  const q=await parseXlsx(buf);
- return {...q,name:file ? file.name : 'Questionnaire.xlsx',b64:bytesToB64(new Uint8Array(buf)),a:{},i:0};
+ return {...q,name:file.name,b64:bytesToB64(new Uint8Array(buf)),a:{},i:0};
 }
 async function startWorkbook(file){
  show('err',false);
@@ -235,7 +233,7 @@ async function startWorkbook(file){
   fail('This browser is too old for this page. Please use a current version of Chrome, Edge, Firefox or Safari.');
   return;
  }
- $('useDefault').disabled=$('useCustom').disabled=$('startImport').disabled=true;
+ $('useCustom').disabled=$('startImport').disabled=true;
  const ticket=qrTicket;
  try{
   const workbook=await readWorkbook(file);
@@ -246,10 +244,9 @@ async function startWorkbook(file){
  }catch(err){
   fail(err.message==='noitems'?'No statements were found in that spreadsheet. This page expects item numbers 1, 2, 3 and so on in column A and the statements beside them in column B.':'That file could not be read as an Excel .xlsx spreadsheet.');
  }finally{
-  $('useDefault').disabled=$('useCustom').disabled=$('startImport').disabled=false;
+  $('useCustom').disabled=$('startImport').disabled=false;
  }
 }
-$('useDefault').onclick=function(){startWorkbook()};
 $('useCustom').onclick=function(){$('file').click()};
 $('file').addEventListener('change',function(e){
  const file=e.target.files[0];
@@ -341,7 +338,7 @@ $('qrClose').onclick=()=>qrDialog.close();
 $('qrSave').onclick=()=>{
  beginQR('Save progress as QR','Anyone with this code can read your saved answers. Keep it private.');
  qrToken=encodeDraft(S);
- const customHint=S.b64===$('defaultWorkbook').textContent.replace(/\s/g,'')?'':' To restore on another device, you will also need the original custom spreadsheet.';
+ const customHint=' To restore on another device, you will also need the original spreadsheet.';
  const web=/^https?:$/.test(location.protocol);
  const text=web?location.origin+location.pathname+'#draft='+qrToken:qrToken;
  let matrix;
@@ -390,12 +387,7 @@ async function prepareDraft(text,ticket) {
  if(!activeQR(ticket))return;
  qrDraft=draft;
  if(S&&workbookKey(S.b64)===draft.key){previewRestore(S);return}
- if(workbookKey($('defaultWorkbook').textContent)===draft.key){
-  const source=await readWorkbook();
-  if(activeQR(ticket))previewRestore(source);
-  return;
- }
- $('qrNote').textContent='Choose the original custom .xlsx file used with this backup. Its filename can be different.';
+ $('qrNote').textContent='Choose the original .xlsx file used with this backup. Its filename can be different.';
  $('qrStatus').textContent='';
  show('qrChoose',false);show('qrMatch',true);
 }

@@ -2,11 +2,11 @@
 
 A single web page for filling in a questionnaire that was sent as an Excel spreadsheet.
 
-Choose **Start default questionnaire** for the included blank 344-statement workbook, or **Choose a custom spreadsheet** for your own Excel file. Answer one statement at a time, review your answers, and download the workbook with your responses in column C.
+Choose **Choose the spreadsheet** and pick the questionnaire you were sent as an Excel file. Answer one statement at a time, review your answers, and download the workbook with your responses in column C. No questionnaire is included with the page.
 
 ## Save or restore a draft
 
-Choose **Save progress as QR** at any time to download a PNG with your answers and current statement. Scan the code from the hosted app with a phone camera, or choose **Import QR** and select the saved image or a screenshot. Review the summary and choose **Restore progress**. A custom questionnaire needs the same original workbook on the receiving device. Large drafts that exceed a single QR code can be saved and imported as a `.qhprogress` file.
+Choose **Save progress as QR** at any time to download a PNG with your answers and current statement. Scan the code from the hosted app with a phone camera, or choose **Import QR** and select the saved image or a screenshot. Review the summary and choose **Restore progress**. The receiving device needs the same original workbook. Large drafts that exceed a single QR code can be saved and imported as a `.qhprogress` file.
 
 Anyone with the image, link, or progress file can read its answers. The QR code is generated and read on-device. On the hosted app, the backup is in the link fragment, which browsers omit from HTTP requests.
 
@@ -24,7 +24,7 @@ Item numbers 1, 2, 3 and so on in column A, the statements beside them in column
 
 ## Using it offline
 
-Save `index.html` and open it in a web browser. The default workbook is embedded in the page, so both options work offline.
+Save `index.html` and open it in a web browser. It works with no internet connection.
 
 It needs a current browser: Chrome, Edge, Firefox, or Safari 16.4 or later.
 

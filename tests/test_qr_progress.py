@@ -25,6 +25,17 @@ def custom_workbook(statement):
     return {"name": "Custom.xlsx", "mimeType": "application/octet-stream", "buffer": stream.getvalue()}
 
 
+def large_workbook(count=344):
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(["If the statement is A, type 0. If the statement is B, type 1. If the statement is C, type 2. If the statement is D, type 3."])
+    for number in range(1, count + 1):
+        sheet.append([number, "Statement %d" % number])
+    stream = io.BytesIO()
+    workbook.save(stream)
+    return {"name": "Large.xlsx", "mimeType": "application/octet-stream", "buffer": stream.getvalue()}
+
+
 class ProgressTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -57,9 +68,10 @@ class ProgressTest(unittest.TestCase):
         event.value.save_as(path)
         return path
 
-    def test_partial_default_restores_gaps_zero_and_position(self):
+    def test_partial_draft_restores_gaps_zero_and_position(self):
+        file = large_workbook()
         source = self.device()
-        source.locator("#useDefault").click()
+        source.locator("#file").set_input_files(file)
         source.locator("#opts button").nth(0).click()
         expect(source.locator("#pos")).to_have_text("Statement 2 of 344")
         source.locator("#next").click()
@@ -69,6 +81,8 @@ class ProgressTest(unittest.TestCase):
         dest = self.device()
         dest.locator("#startImport").click()
         dest.locator("#qrImage").set_input_files(png)
+        expect(dest.locator("#qrMatch")).to_be_visible()
+        dest.locator("#qrWorkbook").set_input_files(file)
         expect(dest.locator("#qrNote")).to_contain_text("2 of 344 answered")
         dest.locator("#qrRestore").click()
         dest.reload()
@@ -89,7 +103,7 @@ class ProgressTest(unittest.TestCase):
         expect(source.locator("#pos")).to_have_text("Statement 2 of 3")
         png = self.backup(source)
         dest = self.device()
-        dest.locator("#useDefault").click()
+        dest.locator("#file").set_input_files(custom_workbook("Another first statement"))
         dest.locator("#opts button").nth(0).click()
         expect(dest.locator("#ans")).to_have_text("1 answered")
         dest.locator("#workImport").click()
@@ -116,8 +130,9 @@ class ProgressTest(unittest.TestCase):
             self.assertEqual([sheet.cell(i,3).value for i in range(2,5)], [2,1,2])
 
     def test_phone_link_restores_a_sparse_draft_only_after_confirmation(self):
+        file = large_workbook()
         source = self.device()
-        source.locator("#useDefault").click()
+        source.locator("#file").set_input_files(file)
         source.locator("#showreview").click()
         source.locator("input[name=r344]").nth(2).check()
         source.locator("#qrSave").click()
@@ -126,6 +141,8 @@ class ProgressTest(unittest.TestCase):
         )
         self.assertTrue(link.startswith(SITE + "#draft="))
         dest = self.device(link)
+        expect(dest.locator("#qrMatch")).to_be_visible()
+        dest.locator("#qrWorkbook").set_input_files(file)
         expect(dest.locator("#qrRestore")).to_be_visible()
         self.assertEqual(dest.url, SITE)
         self.assertIsNone(dest.evaluate("localStorage.getItem('questionnaire-helper-v1')"))
